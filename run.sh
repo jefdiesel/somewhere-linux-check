@@ -8,13 +8,14 @@ timeout 900 node kit/pm-install.mjs --local $L 2>&1 | cut -c1-240; node kit/ui.m
 node kit/ui.mjs "eval:backend.loadUiModule('somewhere_ui')" wait:5000 shot:$W/out/2-open.png
 for i in 1 2 3 4 5 6; do sleep 30; node kit/ui.mjs shot:$W/out/3-open-$i.png >/dev/null; done
 node kit/ui.mjs list > out/list.txt 2>&1
+for i in $(seq 1 30); do node kit/ui.mjs "on:menu::String(root.status && root.status.state)" 2>&1 | grep -q online && { echo "online after $((180 + i * 10)) s"; break; }; sleep 10; done
 node kit/ui.mjs "on:menu::JSON.stringify({ state: root.status && root.status.state, pass: root.status && root.status.pass, error: root.status && root.status.error, posts: root.children.length })" > out/state.txt 2>&1; cat out/state.txt
 node kit/ui.mjs "on:menu::(root.go('public'), true)" wait:3000 shot:$W/out/4-public.png
 node kit/ui.mjs "on:homeFeed::JSON.stringify({ rows: count, names: posts.slice(0, 8).map(function(p) { return p.name || '' }) })" > out/feed.txt 2>&1; cat out/feed.txt
 # Names 0.26.5: opens, reads a name with a banner, and makes a PNG small for a profile
 python3 -I png.py out/p.png
-node kit/ui.mjs "eval:backend.loadUiModule('names_ui')" wait:20000 shot:$W/out/5-names.png
-N() { node kit/ui.mjs "on:Activity::$1" 2>&1 | tail -3; }
+node kit/ui.mjs "eval:backend.loadUiModule('names_ui')" wait:45000 shot:$W/out/5-names.png
+N() { node kit/ev.mjs Activity "$1" 2>&1 | tail -3; }
 N "root.appVersion" | tee out/names.txt
 N "(root.show('jefmacbook'),'show')"; sleep 45; node kit/ui.mjs shot:$W/out/6-jefmacbook.png
 N "JSON.stringify([root.record && root.record.name, root.record && Object.keys(root.record.texts || {}), String(root.accent)])" | tee -a out/names.txt
