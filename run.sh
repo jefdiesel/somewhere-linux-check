@@ -6,7 +6,7 @@ sleep 8; node kit/ui.mjs obj:sidebar.section.2 shot:$W/out/0-start.png; sleep 5
 L=$(printf "$W/deps/%s.lgx," libp2p_module-1.1.2 membership_allocation_client_module-0.3.5 rln_lez_module-6.3.2 rln_module-0.20.3 delivery_module-0.4.2)$W/pkgs/names-0.26.6.lgx,$W/pkgs/names_ui-0.26.6.lgx,$W/pkgs/somewhere_module-0.6.0.lgx,$W/pkgs/somewhere_ui-0.6.1.lgx
 timeout 900 node kit/pm-install.mjs --local $L 2>&1 | cut -c1-240; node kit/ui.mjs shot:$W/out/1-installed.png
 node kit/ui.mjs "eval:backend.loadUiModule('somewhere_ui')" wait:5000 shot:$W/out/2-open.png
-for i in 1 2 3 4 5 6; do sleep 30; node kit/ui.mjs shot:$W/out/3-open-$i.png >/dev/null; done
+for i in 1 2 3 4 5 6; do sleep 30; node kit/ui.mjs shot:$W/out/3-open-$i.png >/dev/null; node kit/ui.mjs "on:menu::String(root.status && root.status.state)" 2>&1 | grep -q online && break; done
 node kit/ui.mjs list > out/list.txt 2>&1
 for i in $(seq 1 30); do node kit/ui.mjs "on:menu::String(root.status && root.status.state)" 2>&1 | grep -q online && { echo "online after $((180 + i * 10)) s"; break; }; sleep 10; done
 node kit/ui.mjs "on:menu::JSON.stringify({ state: root.status && root.status.state, pass: root.status && root.status.pass, error: root.status && root.status.error, posts: root.children.length })" > out/state.txt 2>&1; cat out/state.txt
@@ -20,11 +20,13 @@ node kit/ui.mjs "on:menu::JSON.stringify({ about: Logic.VERSION, bell: root.hasN
 python3 -I png.py out/p.png
 node kit/ui.mjs "eval:backend.loadUiModule('names_ui')" wait:45000 shot:$W/out/5-names.png
 N() { node kit/ev.mjs Activity "$1" 2>&1 | tail -3; }
-N "root.appVersion" | tee out/names.txt
-N "(root.show('jefmacbook'),'show')"; sleep 45; node kit/ui.mjs shot:$W/out/6-jefmacbook.png
+# Asks again until the answer holds what is looked for, at most <tries> times 5 s; says how long it took
+WAIT() { local want=$1 tries=$2 a; shift 2; for i in $(seq 1 $tries); do a=$(N "$1"); echo "$a" | grep -q "$want" && break; sleep 5; done; echo "$a"; echo "asked $i times" >&2; }
+WAIT '^"*[0-9]' 48 "root.appVersion" | tee out/names.txt
+N "(root.show('jefmacbook'),'show')"; WAIT jefmacbook 24 "JSON.stringify([root.record && root.record.name])"; sleep 5; node kit/ui.mjs shot:$W/out/6-jefmacbook.png
 N "JSON.stringify([root.record && root.record.name, root.record && Object.keys(root.record.texts || {}), String(root.accent)])" | tee -a out/names.txt
-N "(root.takePicture('banner','file://$W/out/p.png'),'picked')"; sleep 12
-N "JSON.stringify({ banner: root.pictureDraft.banner && [root.pictureDraft.banner.width, root.pictureDraft.banner.height, String(root.profileDraft.banner).length], problem: root.pictureProblem })" | tee -a out/names.txt
+N "(root.takePicture('banner','file://$W/out/p.png'),'picked')"
+WAIT 'banner[\\":]*\[' 24 "JSON.stringify({ banner: root.pictureDraft.banner && [root.pictureDraft.banner.width, root.pictureDraft.banner.height, String(root.profileDraft.banner).length], problem: root.pictureProblem })" | tee -a out/names.txt
 cp hl/headless-ui-runs/sw/run.log out/; find hl/headless-ui-runs/sw/user -name '*.log' -exec cp {} out/ \;
 grep -nE "signal|crash|SIG|Failed to (compile|load)|\.qml:[0-9]+.*Error|somewhere" out/run.log | grep -v canberra | tail -40 | cut -c1-240
 bash kit/bc-run.sh stop
