@@ -4,7 +4,7 @@ permissions: {contents: read}
 jobs:
   linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -13,12 +13,20 @@ jobs:
             extra-substituters = https://cache.nix.logos.co/public
             extra-trusted-public-keys = public:l4HrXgL4nw246+LBh2SOJyhz64BoGegOYLheT/iIAPU=
       - run: sudo apt-get update -q && sudo apt-get install -yq libopengl0 libvulkan1 libegl1 libgl1 libglx-mesa0 libgles2 libfontconfig1 libfreetype6 libxkbcommon0 dbus fonts-dejavu-core libharfbuzz0b libfribidi0 >/dev/null
+      - id: kept
+        uses: actions/cache/restore@v4
+        with: {path: /tmp/kept, key: basecamp-0.4.2-inspector}
       - name: Basecamp and tools
         run: |
+          [ -d /tmp/kept ] && nix copy --all --no-check-sigs --from file:///tmp/kept || true
           grep -c adx /proc/cpuinfo; F=github:logos-co/logos-basecamp/0.4.2
           nix build $F#bin-bundle-dir-inspector -o basecamp; nix build $F#logos-qt-mcp -o mcp; nix build --inputs-from $F nixpkgs#sway-unwrapped -o sway
-          mkdir -p deps; cd deps; M=https://github.com/logos-co/logos-modules-release/releases/download
-          for u in $M/rln_lez_module-v6.3.2/rln_lez_module-6.3.2 $M/rln_module-v0.20.3/rln_module-0.20.3 $M/delivery_module-v0.4.2/delivery_module-0.4.2 https://github.com/jefdiesel/logos-names/releases/download/names-0.25.3/names-0.25.3; do curl -fsSLO --retry 3 $u.lgx; done; sha256sum *.lgx
+          mkdir -p deps; (cd deps; M=https://github.com/logos-co/logos-modules-release/releases/download
+          for u in $M/rln_lez_module-v6.3.2/rln_lez_module-6.3.2 $M/rln_module-v0.20.3/rln_module-0.20.3 $M/delivery_module-v0.4.2/delivery_module-0.4.2 https://github.com/jefdiesel/logos-names/releases/download/names-0.25.3/names-0.25.3; do curl -fsSLO --retry 3 $u.lgx; done; sha256sum *.lgx)
+          [ -d /tmp/kept ] || nix copy --to 'file:///tmp/kept?compression=zstd' ./basecamp ./mcp ./sway; du -sh /tmp/kept
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: {path: /tmp/kept, key: basecamp-0.4.2-inspector}
       - name: Install, open, read
         run: bash run.sh
       - uses: actions/upload-artifact@v4
