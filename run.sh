@@ -3,7 +3,7 @@ export RUN=sw PORT=3970 QML_INSPECTOR_PORT=3970 JOURNEY_PORT=3970 HEADLESS_ROOT=
 mkdir -p $HEADLESS_ROOT; printf '[onboarding]\ncompleted=true\n' > seed/user/onboarding.ini
 bash kit/bc-run.sh start || { tail -50 hl/headless-ui-runs/sw/run.log; exit 1; }
 sleep 8; node kit/ui.mjs obj:sidebar.section.2 shot:$W/out/0-start.png; sleep 5
-L=$(printf "$W/deps/%s.lgx," libp2p_module-1.1.2 membership_allocation_client_module-0.3.5 rln_lez_module-6.3.2 rln_module-0.20.3 delivery_module-0.4.2)$W/pkgs/names-0.26.7.lgx,$W/pkgs/names_ui-0.26.7.lgx,$W/pkgs/somewhere_module-0.7.0.lgx,$W/pkgs/game_audio-0.2.0.lgx,$W/pkgs/somewhere_ui-0.7.0.lgx
+L=$(printf "$W/deps/%s.lgx," libp2p_module-1.1.2 membership_allocation_client_module-0.3.5 rln_lez_module-6.3.2 rln_module-0.20.3 delivery_module-0.4.2)$W/pkgs/names-0.26.7.lgx,$W/pkgs/names_ui-0.26.7.lgx,$W/pkgs/somewhere_module-0.7.0.lgx,$W/pkgs/game_audio-0.2.0.lgx,$W/pkgs/somewhere_ui-0.7.1.lgx
 timeout 900 node kit/pm-install.mjs --local $L 2>&1 | cut -c1-240; node kit/ui.mjs shot:$W/out/1-installed.png
 node kit/ui.mjs "eval:backend.loadUiModule('somewhere_ui')" wait:5000 shot:$W/out/2-open.png
 for i in 1 2 3 4 5 6; do sleep 30; node kit/ui.mjs shot:$W/out/3-open-$i.png >/dev/null; node kit/ui.mjs "on:menu::String(root.status && root.status.state)" 2>&1 | grep -q online && break; done
@@ -32,6 +32,8 @@ WAIT '^"*[0-9]' 48 "root.appVersion" | tee out/names.txt
 # 0.7.0: Names makes a picture and a banner, Basecamp's own picture host draws both, :word: and `code` are understood
 T() { node kit/ui.mjs "on:menu::$1" 2>&1 | tail -1; }
 MAKE() { T "(root.openProblem = '', root.askPictures('prepare_picture', ['$W/out/photo.png', '$1'], function(a) { if (a.kind !== 'ok') { root.openProblem = 'NO ' + a.kind + a.error; return } root.makePicture(a.value, 1280, function(p) { root.openProblem = p ? '$1 ' + p.width + 'x' + p.height + ' of ' + a.value.entry.length : 'NO picture' }) }), 1)" >/dev/null; sleep 8; T "root.openProblem" | tee -a out/pictures.txt; }
+# 0.7.1: real emoji for the reactions, or drawn ones
+T "'emoji font ' + root.emojiFont" | tee -a out/pictures.txt
 python3 -I photo.py out/photo.png; MAKE photo; MAKE cover
 T "JSON.stringify([Logic.emojiWord('so :hea', 7) !== null, root.pictureHost !== null])" | tee -a out/pictures.txt
 N "(root.show('jefmacbook'),'show')"; WAIT jefmacbook 24 "JSON.stringify([root.record && root.record.name])"; sleep 5; node kit/ui.mjs shot:$W/out/6-jefmacbook.png
@@ -41,4 +43,4 @@ WAIT 'banner[\\":]*\[' 24 "JSON.stringify({ banner: root.pictureDraft.banner && 
 cp hl/headless-ui-runs/sw/run.log out/; find hl/headless-ui-runs/sw/user -name '*.log' -exec cp {} out/ \;
 grep -nE "signal|crash|SIG|Failed to (compile|load)|\.qml:[0-9]+.*Error|somewhere" out/run.log | grep -v canberra | tail -40 | cut -c1-240
 bash kit/bc-run.sh stop
-grep -q 'state[\\":]*online' out/state.txt && ! grep -q 'blocked by deps' out/run.log && grep -q '0.26.7' out/names.txt && grep -q 'banner[\\":]*\[' out/names.txt && grep -q '0\.7\.0' out/new.txt && grep -q 'sound_part[\\":]*here' out/sounds.txt && grep -q 'bell[\\":]*true' out/new.txt && grep -qE 'photo 1280x960 of ([4-9][0-9]{4}|1[0-9]{5})' out/pictures.txt && grep -q 'cover 1200x400' out/pictures.txt && grep -q 'true,true' out/pictures.txt && grep -q '1001' out/new.txt && echo "RESULT: open and online" || { echo "RESULT: NOT online"; exit 1; }
+grep -q 'state[\\":]*online' out/state.txt && ! grep -q 'blocked by deps' out/run.log && grep -q '0.26.7' out/names.txt && grep -q 'banner[\\":]*\[' out/names.txt && grep -q '0\.7\.1' out/new.txt && grep -q 'sound_part[\\":]*here' out/sounds.txt && grep -q 'bell[\\":]*true' out/new.txt && grep -qE 'photo 1280x960 of ([4-9][0-9]{4}|1[0-9]{5})' out/pictures.txt && grep -q 'cover 1200x400' out/pictures.txt && grep -q 'true,true' out/pictures.txt && grep -q '1001' out/new.txt && echo "RESULT: open and online" || { echo "RESULT: NOT online"; exit 1; }
