@@ -31,8 +31,8 @@ WAIT() { local want=$1 tries=$2 a; shift 2; for i in $(seq 1 $tries); do a=$(N "
 WAIT '^"*[0-9]' 48 "root.appVersion" | tee out/names.txt
 # 0.7.0: Names makes a picture and a banner, Basecamp's own picture host draws both, :word: and `code` are understood
 T() { node kit/ui.mjs "on:menu::$1" 2>&1 | tail -1; }
-MAKE() { T "(root.openProblem = '', root.askPictures('prepare_picture', ['$W/out/p.png', '$1'], function(a) { if (a.kind !== 'ok') { root.openProblem = 'NO ' + a.kind + a.error; return } root.makePicture(a.value, 1280, function(p) { root.openProblem = p ? '$1 ' + p.width + 'x' + p.height + ' of ' + a.value.entry.length : 'NO picture' }) }), 1)" >/dev/null; sleep 8; T "root.openProblem" | tee -a out/pictures.txt; }
-MAKE photo; MAKE cover
+MAKE() { T "(root.openProblem = '', root.askPictures('prepare_picture', ['$W/out/photo.png', '$1'], function(a) { if (a.kind !== 'ok') { root.openProblem = 'NO ' + a.kind + a.error; return } root.makePicture(a.value, 1280, function(p) { root.openProblem = p ? '$1 ' + p.width + 'x' + p.height + ' of ' + a.value.entry.length : 'NO picture' }) }), 1)" >/dev/null; sleep 8; T "root.openProblem" | tee -a out/pictures.txt; }
+python3 -I photo.py out/photo.png; MAKE photo; MAKE cover
 T "JSON.stringify([Logic.emojiWord('so :hea', 7) !== null, root.pictureHost !== null])" | tee -a out/pictures.txt
 N "(root.show('jefmacbook'),'show')"; WAIT jefmacbook 24 "JSON.stringify([root.record && root.record.name])"; sleep 5; node kit/ui.mjs shot:$W/out/6-jefmacbook.png
 N "JSON.stringify([root.record && root.record.name, root.record && Object.keys(root.record.texts || {}), String(root.accent)])" | tee -a out/names.txt
@@ -41,4 +41,4 @@ WAIT 'banner[\\":]*\[' 24 "JSON.stringify({ banner: root.pictureDraft.banner && 
 cp hl/headless-ui-runs/sw/run.log out/; find hl/headless-ui-runs/sw/user -name '*.log' -exec cp {} out/ \;
 grep -nE "signal|crash|SIG|Failed to (compile|load)|\.qml:[0-9]+.*Error|somewhere" out/run.log | grep -v canberra | tail -40 | cut -c1-240
 bash kit/bc-run.sh stop
-grep -q 'state[\\":]*online' out/state.txt && ! grep -q 'blocked by deps' out/run.log && grep -q '0.26.7' out/names.txt && grep -q 'banner[\\":]*\[' out/names.txt && grep -q '0\.7\.0' out/new.txt && grep -q 'sound_part[\\":]*here' out/sounds.txt && grep -q 'bell[\\":]*true' out/new.txt && grep -q 'photo 900x300' out/pictures.txt && grep -q 'cover 900x300' out/pictures.txt && grep -q 'true,true' out/pictures.txt && grep -q '1001' out/new.txt && echo "RESULT: open and online" || { echo "RESULT: NOT online"; exit 1; }
+grep -q 'state[\\":]*online' out/state.txt && ! grep -q 'blocked by deps' out/run.log && grep -q '0.26.7' out/names.txt && grep -q 'banner[\\":]*\[' out/names.txt && grep -q '0\.7\.0' out/new.txt && grep -q 'sound_part[\\":]*here' out/sounds.txt && grep -q 'bell[\\":]*true' out/new.txt && grep -qE 'photo (9[0-9][0-9]|1[0-9]{3})x[0-9]+ of ([4-9][0-9]{4}|1[0-9]{5})' out/pictures.txt && grep -q 'cover 1200x400' out/pictures.txt && grep -q 'true,true' out/pictures.txt && grep -q '1001' out/new.txt && echo "RESULT: open and online" || { echo "RESULT: NOT online"; exit 1; }
