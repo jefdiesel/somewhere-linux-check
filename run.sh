@@ -32,4 +32,4 @@ WAIT 'banner[\\":]*\[' 24 "JSON.stringify({ banner: root.pictureDraft.banner && 
 cp hl/headless-ui-runs/sw/run.log out/; find hl/headless-ui-runs/sw/user -name '*.log' -exec cp {} out/ \;
 grep -nE "signal|crash|SIG|Failed to (compile|load)|\.qml:[0-9]+.*Error|somewhere" out/run.log | grep -v canberra | tail -40 | cut -c1-240
 bash kit/bc-run.sh stop
-grep -q 'state[\\":]*online' out/state.txt && ! grep -q 'blocked by deps' out/run.log && grep -q '0.26.6' out/names.txt && grep -q 'banner[\\":]*\[' out/names.txt && grep -q '0\.6\.3' out/new.txt && grep -q 'bell[\\":]*true' out/new.txt && grep -q '1001' out/new.txt && echo "RESULT: open and online" || { echo "RESULT: NOT online"; exit 1; }
+grep -q 'state[\\":]*online' out/state.txt && ! grep -q 'blocked by deps' out/run.log && grep -q '0.26.6' out/names.txt && grep -q 'banner[\\":]*\[' out/names.txt && grep -q '0\.6\.4' out/new.txt && grep -q 'bell[\\":]*true' out/new.txt && grep -q '1001' out/new.txt && echo "RESULT: open and online" || { echo "RESULT: NOT online"; exit 1; }
