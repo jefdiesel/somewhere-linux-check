@@ -6,9 +6,13 @@ sleep 8; node kit/ui.mjs obj:sidebar.section.2 shot:$W/out/0-start.png; sleep 5
 L=$(printf "$W/deps/%s.lgx," libp2p_module-1.1.2 membership_allocation_client_module-0.3.5 rln_lez_module-6.3.2 rln_module-0.20.3 delivery_module-0.4.2)$W/pkgs/names-0.26.7.lgx,$W/pkgs/names_ui-0.26.7.lgx,$W/pkgs/somewhere_module-0.8.1.lgx,$W/pkgs/game_audio-0.2.0.lgx,$W/pkgs/somewhere_ui-0.8.4.lgx
 timeout 900 node kit/pm-install.mjs --local $L 2>&1 | cut -c1-240; node kit/ui.mjs shot:$W/out/1-installed.png
 node kit/ui.mjs "eval:backend.loadUiModule('somewhere_ui')" wait:5000 shot:$W/out/2-open.png
-for i in 1 2 3 4 5 6; do sleep 30; node kit/ui.mjs shot:$W/out/3-open-$i.png >/dev/null; node kit/ui.mjs "on:menu::String(root.status && root.status.state)" 2>&1 | grep -q online && { echo "online at look $i, $((i * 30)) s"; break; }; done
+# Every look writes down what Somewhere says and, beside it, what the messaging part says about the connection.
+T0=$(date +%s); for i in $(seq 1 60); do
+  node kit/ui.mjs "on:menu::(logos.callModuleAsync('delivery_module', 'getConnectionStatus', [], function(r) { root.soundProblem = 'raw ' + JSON.stringify(r) }, 4000), true)" wait:2500 > /dev/null 2>&1
+  L=$(node kit/ui.mjs "on:menu::String(root.status && root.status.state) + ' | ' + String(root.soundProblem)" 2>&1 | tail -1); echo "$(($(date +%s) - T0)) s: $L" | tee -a out/looks.txt
+  [ $i = 3 ] && node kit/ui.mjs shot:$W/out/3-open-1.png > /dev/null
+  case "$L" in *online*) O=$((${O:-0} + 1)); [ $O -ge 6 ] && break;; esac; sleep 8; done   # a few looks more after the first "online"
 node kit/ui.mjs list > out/list.txt 2>&1
-for i in $(seq 1 72); do node kit/ui.mjs "on:menu::String(root.status && root.status.state)" 2>&1 | grep -q online && { echo "online after $((180 + i * 10)) s"; break; }; sleep 10; done
 # What the messaging part itself says about the connection (only written down, doesn't decide the result)
 node kit/ui.mjs "on:menu::(logos.callModuleAsync('delivery_module', 'getConnectionStatus', [], function(r) { root.soundProblem = 'raw ' + JSON.stringify(r) }, 8000), true)" wait:5000 > /dev/null 2>&1
 node kit/ui.mjs "on:menu::String(root.soundProblem)" 2>&1 | tail -1 | tee out/raw-status.txt
