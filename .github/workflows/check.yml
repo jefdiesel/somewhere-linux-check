@@ -4,6 +4,9 @@ permissions: {contents: read}
 jobs:
   linux:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: {part: [run.sh, more.sh]}
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +31,7 @@ jobs:
         uses: actions/cache/save@v4
         with: {path: /tmp/kept, key: basecamp-0.4.2-inspector}
       - name: Install, open, read
-        run: bash run.sh
+        run: bash ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: out, path: out}
+        with: {name: 'out-${{ matrix.part }}', path: out}
