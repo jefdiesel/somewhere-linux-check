@@ -3,7 +3,7 @@ export RUN=sw PORT=3970 QML_INSPECTOR_PORT=3970 JOURNEY_PORT=3970 HEADLESS_ROOT=
 mkdir -p $HEADLESS_ROOT; printf '[onboarding]\ncompleted=true\n' > seed/user/onboarding.ini
 bash kit/bc-run.sh start || { tail -50 hl/headless-ui-runs/sw/run.log; exit 1; }
 sleep 8; node kit/ui.mjs obj:sidebar.section.2 shot:$W/out/0-start.png; sleep 5
-L=$(printf "$W/deps/%s.lgx," libp2p_module-1.1.2 membership_allocation_client_module-0.3.5 rln_lez_module-6.3.2 rln_module-0.20.3 delivery_module-0.4.2)$W/pkgs/names-0.26.7.lgx,$W/pkgs/names_ui-0.26.7.lgx,$W/pkgs/somewhere_module-0.8.3.lgx,$W/pkgs/game_audio-0.2.0.lgx,$W/pkgs/somewhere_ui-0.8.8.lgx
+L=$(printf "$W/deps/%s.lgx," libp2p_module-1.1.2 membership_allocation_client_module-0.3.5 rln_lez_module-6.3.2 rln_module-0.20.3 delivery_module-0.4.2)$W/pkgs/names-0.26.7.lgx,$W/pkgs/names_ui-0.26.7.lgx,$W/pkgs/somewhere_module-0.8.4.lgx,$W/pkgs/game_audio-0.2.0.lgx,$W/pkgs/somewhere_ui-0.8.9.lgx
 timeout 900 node kit/pm-install.mjs --local $L 2>&1 | cut -c1-240; node kit/ui.mjs shot:$W/out/1-installed.png
 node kit/ui.mjs "eval:backend.loadUiModule('somewhere_ui')" wait:5000 shot:$W/out/2-open.png
 # Every look writes down what Somewhere says and, beside it, what the messaging part says about the connection.
